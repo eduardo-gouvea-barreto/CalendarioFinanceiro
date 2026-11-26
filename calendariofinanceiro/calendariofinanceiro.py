@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date
 from typing import Literal, List
 import workdays
@@ -120,21 +121,7 @@ class CalendarioFinanceiro:
         a data retroagida 12M.
         :return: A data retroagida 12M da data fornecida.
         """
-
-        if data.month != self.soma_dias_uteis(data, 1).month:
-            # Cenário 1: A data fornecida é uma data de fechamento.
-            # — > Retornamos a data de fechamento do mesmo mês, mas do ano
-            # passado.
-            data_12m = self.busca_fechamento_mes_ano(data.month, data.year - 1)
-        else:
-            # Cenário 2: A data fornecida é não é fechamento de mês.
-            # — > Retornamos a data retroagida exatamente 1 ano, arredondando
-            # para baixo.
-            data_12m = self.arredonda_dia_util(
-                date(data.year - 1, data.month, data.day),
-                arredonda_pra_cima=False,
-            )
-        return data_12m
+        return self._data_n_meses_anterior(data, 12)
 
     def data_24m_anterior(self, data: date) -> date:
         """
@@ -144,21 +131,68 @@ class CalendarioFinanceiro:
         o fechamento 24M anterior.
         :return: A data de fechamento 24M anterior.
         """
+        return self._data_n_meses_anterior(data, 24)
+
+    def _data_n_meses_anterior(self, data: date, meses: int) -> date:
+        """
+        Retorna a data retroagida N meses da data fornecida.
+
+        Regras (mesmas de data_12m_anterior e data_24m_anterior):
+        - Se a data é fechamento de mês (último dia útil do mês), retorna o
+          fechamento do mês N meses antes.
+        - Caso contrário, retorna o mesmo dia N meses antes, arredondado
+          para o dia útil anterior. Se o dia não existir no mês de destino
+          (ex.: 31 -> mês de 30 dias ou fevereiro), usa o último dia do mês.
+
+        :param data: A data de referência.
+        :param meses: Quantidade de meses a retroagir (positivo).
+        :return: A data retroagida N meses.
+        """
+        indice_mes = data.year * 12 + (data.month - 1) - meses
+        ano, mes = divmod(indice_mes, 12)
+        mes += 1
 
         if data.month != self.soma_dias_uteis(data, 1).month:
             # Cenário 1: A data fornecida é uma data de fechamento.
-            # — > Retornamos a data de fechamento do mesmo mês, mas do ano
-            # retrasado.
-            data_24m = self.busca_fechamento_mes_ano(data.month, data.year - 2)
-        else:
-            # Cenário 2: A data fornecida é não é fechamento de mês.
-            # — > Retornamos a data retroagida exatamente 2 ano, arredondando
-            # para baixo.
-            data_24m = self.arredonda_dia_util(
-                date(data.year - 2, data.month, data.day),
-                arredonda_pra_cima=False,
-            )
-        return data_24m
+            # — > Retornamos o fechamento do mês N meses antes.
+            return self.busca_fechamento_mes_ano(mes, ano)
+
+        # Cenário 2: A data fornecida não é fechamento de mês.
+        # — > Retornamos a data retroagida N meses, arredondando para baixo.
+        dia = min(data.day, monthrange(ano, mes)[1])
+        return self.arredonda_dia_util(
+            date(ano, mes, dia), arredonda_pra_cima=False
+        )
+
+    def data_3m_anterior(self, data: date) -> date:
+        """
+        Retorna a data retroagida 3M da data fornecida.
+
+        :param data: A data de referência para a qual se deseja obter
+        a data retroagida 3M.
+        :return: A data retroagida 3M da data fornecida.
+        """
+        return self._data_n_meses_anterior(data, 3)
+
+    def data_6m_anterior(self, data: date) -> date:
+        """
+        Retorna a data retroagida 6M da data fornecida.
+
+        :param data: A data de referência para a qual se deseja obter
+        a data retroagida 6M.
+        :return: A data retroagida 6M da data fornecida.
+        """
+        return self._data_n_meses_anterior(data, 6)
+
+    def data_36m_anterior(self, data: date) -> date:
+        """
+        Retorna a data retroagida 36M da data fornecida.
+
+        :param data: A data de referência para a qual se deseja obter
+        a data retroagida 36M.
+        :return: A data retroagida 36M da data fornecida.
+        """
+        return self._data_n_meses_anterior(data, 36)
 
     def busca_fechamento_mes_ano(self, mes: int, ano: int) -> date:
         """
